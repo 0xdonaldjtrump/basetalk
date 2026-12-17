@@ -459,6 +459,23 @@ async function R(fn, ...args){
     }
   }
 }
+/* Base Builder Code (ERC-8021): tags contract calls on Base mainnet with bc_vn7p3dgi */
+const BUILDER_CODE_SUFFIX="62635f766e3770336467690b0080218021802180218021802180218021";
+function withBuilderCode(s){
+  if(!s||s.__bc||typeof s.sendTransaction!=="function") return s;
+  const orig=s.sendTransaction.bind(s);
+  s.sendTransaction=async function(tx){
+    try{
+      const d=tx&&tx.data;
+      if(tx&&tx.to&&typeof d==="string"&&d.length>2&&/^0x[0-9a-fA-F]*$/.test(d)&&!d.toLowerCase().endsWith("80218021802180218021802180218021")){
+        let cid=tx.chainId; if(cid==null) cid=(await s.provider.getNetwork()).chainId;
+        if(BigInt(cid)===8453n){ tx={...tx,data:d+BUILDER_CODE_SUFFIX}; if(typeof tx.gasLimit==="bigint") tx.gasLimit=tx.gasLimit+2000n; }
+      }
+    }catch(e){}
+    return orig(tx);
+  };
+  s.__bc=true; return s;
+}
 let bp=null, signer=null, rw=null, account=null, eth=null;
 /* ---------- wallet discovery (EIP-6963 + window.ethereum) ---------- */
 const announced=[];
@@ -523,7 +540,7 @@ async function connectWallet(silent=false){
     const id = await eth.request({method:"eth_chainId"}); if (parseInt(id,16)!==CHAIN_ID) return false;
   }
   bp = new E.BrowserProvider(eth, "any");
-  signer = await bp.getSigner();
+  signer = withBuilderCode(await bp.getSigner());
   account = (await signer.getAddress());
   $("btnAcct").textContent = short(account); $("btnAcct").classList.remove("hidden");
   $("btnAcct").onclick = ()=>window.open(`${EXPLORER}/address/${account}`,"_blank");
