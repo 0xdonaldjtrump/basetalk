@@ -19,16 +19,16 @@ const assert=(c,m)=>{if(!c)throw new Error("FAIL "+m);console.log("ok -",m)};
  const reg=await t.registerFeeWei(), mf=await t.messageFeeWei();
  assert(reg==wpu && mf==wpu/100n,"fees $1 & $0.01");
  const bal=async x=>BigInt(await g.request({method:"eth_getBalance",params:[x,"latest"]}));const ob0=await bal(await o.getAddress());
- await (await t.connect(a).register("Ania",{value:reg})).wait();
- await (await t.connect(bb).register("Bartek",{value:reg})).wait();
+ await (await t.connect(a).register("Ania",{value:reg,gasLimit:1000000})).wait();
+ await (await t.connect(bb).register("Bartek",{value:reg,gasLimit:1000000})).wait();
  const ob1=await bal(await o.getAddress());
  assert(ob1-ob0==2n*reg,"fees forwarded to owner");
  try{await t.connect(a).register("x",{value:reg});assert(false,"dup")}catch(e){assert(/AlreadyRegistered|revert/.test(e.message),"no double register")}
  try{await t.connect(c).register("Cz",{value:reg-1n});assert(false,"low")}catch(e){assert(true,"low fee rejected")}
  try{await t.connect(c).sendMessage(1,"hi",{value:mf});assert(false,"unreg")}catch(e){assert(true,"unregistered cannot send")}
- await (await t.connect(a).sendMessage(2,"Czesc Bartek! 😀",{value:mf})).wait();
- await (await t.connect(bb).sendMessage(1,"Siema!",{value:mf})).wait();
- await (await t.connect(a).sendMessage(2,"Co tam?",{value:mf*102n/100n})).wait();
+ await (await t.connect(a).sendMessage(2,"Czesc Bartek! 😀",{value:mf,gasLimit:1000000})).wait();
+ await (await t.connect(bb).sendMessage(1,"Siema!",{value:mf,gasLimit:1000000})).wait();
+ await (await t.connect(a).sendMessage(2,"Co tam?",{value:mf*102n/100n,gasLimit:1000000})).wait();
  const [msgs,ids]=await t.getConversation(2,1,0,50);
  assert(msgs.length==3 && msgs[0].text=="Czesc Bartek! 😀" && msgs[1].from==2n,"conversation stored");
  assert((await t.conversationLength(1,2))==3n,"convo length");
@@ -49,7 +49,7 @@ const assert=(c,m)=>{if(!c)throw new Error("FAIL "+m);console.log("ok -",m)};
  try{await t.connect(a).setFees(1,1);assert(false,"own")}catch(e){assert(true,"only owner setFees")}
  await (await t.setFees(2000000,100)).wait(); assert((await t.messageFeeMicroUsd())==100n,"owner setFees (0.01 cent)");
  const s=await t.stats(); console.log("stats",s.map(String));
- const rc=await (await t.connect(bb).sendMessage(1,"x".repeat(300),{value:await t.messageFeeWei()})).wait();
+ const rc=await (await t.connect(bb).sendMessage(1,"x".repeat(300),{value:await t.messageFeeWei(),gasLimit:1000000})).wait();
  console.log("gas 300-char msg:",rc.gasUsed.toString());
  try{await t.connect(bb).sendMessage(1,"x".repeat(301),{value:ethers.parseEther("1")});assert(false,"len")}catch(e){assert(true,"too long rejected")}
  await (await t.setFallbackWeiPerUsd(5n*10n**14n,true)).wait(); assert((await t.weiPerUsd())==5n*10n**14n,"fixed price switch");
